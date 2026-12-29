@@ -1,0 +1,742 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Novelty Engine Maths</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&family=IBM+Plex+Sans+Condensed:wght@500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* layout: one reading column of numbered results (definition → theorem → proof → evidence), figures set beside the claim they test */
+:root{
+  --paper:#f4f6f8; --ink:#17202b; --muted:#566273; --rule:#d5dbe2; --panel:#e9edf1;
+  --accent:#1d5a86; --pass:#2c7a4b; --fail:#b0502a; --dot:#8a96a6;
+  --serif:"Newsreader","Iowan Old Style","Georgia",serif;
+  --label:"IBM Plex Sans Condensed","Arial Narrow","Helvetica Neue",sans-serif;
+  --mono:"JetBrains Mono","SFMono-Regular",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#11161c; --ink:#e3e8ee; --muted:#9aa6b4; --rule:#2a333e; --panel:#19212a;
+  --accent:#7db3dc; --pass:#6cc08f; --fail:#e38b62; --dot:#6d7a8a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#11161c; --ink:#e3e8ee; --muted:#9aa6b4; --rule:#2a333e; --panel:#19212a;
+  --accent:#7db3dc; --pass:#6cc08f; --fail:#e38b62; --dot:#6d7a8a; color-scheme:dark}
+body{background:var(--paper);color:var(--ink);font:400 17px/1.55 var(--serif);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:860px;margin:0 auto;padding-block:40px 64px;display:grid;gap:34px}
+h1,h2,h3{font-weight:600;text-wrap:balance;margin:0;line-height:1.2}
+h1{font-size:2.15rem;letter-spacing:-.01em}
+h2{font-size:1.35rem;display:flex;gap:.6em;align-items:baseline}
+h2 .n{font:600 .78rem var(--label);letter-spacing:.08em;color:var(--accent);text-transform:uppercase}
+h3{font:600 .8rem var(--label);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+p{margin:0;max-width:68ch}
+section{display:grid;gap:12px;border-top:1px solid var(--rule);padding-top:22px}
+.lede{font-size:1.12rem;max-width:62ch}
+.meta{font:500 .8rem var(--label);letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
+.eq{font-family:var(--mono);font-size:.88rem;background:var(--panel);padding:12px 14px;border-radius:4px;
+  overflow-x:auto;white-space:pre;line-height:1.7}
+.thm{border-left:3px solid var(--accent);padding:4px 0 4px 14px;display:grid;gap:8px}
+.thm b.k{font:600 .78rem var(--label);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.proof{display:grid;gap:8px;color:var(--ink)}
+.proof .qed{float:right;font-family:var(--mono)}
+.ev{font:400 .86rem var(--mono);color:var(--muted)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
+.two>*{min-width:0}
+@media (max-width:720px){.two{grid-template-columns:1fr}}
+figure{margin:0;display:grid;gap:6px;min-width:0}
+figure .sv{overflow-x:auto}
+figure svg{width:100%;height:auto;display:block;min-width:300px}
+figcaption{font:400 .82rem/1.45 var(--label);color:var(--muted)}
+svg text{font-family:var(--label);fill:var(--ink)}
+svg .tick{font-size:11px;fill:var(--muted)}
+svg .axis{font-size:12px;fill:var(--muted)}
+svg .hdr{font-size:11px;fill:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+svg .lab{font-size:12.5px}
+svg .val{font:600 11.5px var(--mono);fill:var(--ink)}
+svg .grid{stroke:var(--rule);stroke-width:1;fill:none}
+svg .zero{stroke:var(--ink);stroke-width:1.2;stroke-dasharray:3 3;fill:none}
+svg .diag{stroke:var(--muted);stroke-width:1;stroke-dasharray:4 4;fill:none}
+svg .ci{stroke-width:3;stroke-linecap:round;fill:none}
+svg .ci.pass{stroke:var(--pass)} svg .ci.fail{stroke:var(--fail)}
+svg .pt{stroke:var(--paper);stroke-width:1.5}
+svg .pt.pass{fill:var(--pass)} svg .pt.fail{fill:var(--fail)} svg .pt.mark{fill:var(--accent)}
+svg .dot{fill:var(--dot);fill-opacity:.55;stroke:none}
+svg .dot.adm{fill:var(--accent);fill-opacity:.9}
+svg .curve{stroke:var(--accent);stroke-width:2.2;fill:none}
+svg .box{fill:var(--panel);stroke:var(--rule);stroke-width:1}
+svg .box.k{fill:var(--paper);stroke:var(--accent);stroke-width:1.6}
+svg .arr{stroke:var(--muted);stroke-width:1.4;fill:none;marker-end:url(#ah)}
+svg .arr.k{stroke:var(--accent)}
+svg .ahf{fill:var(--muted)} svg .ahk{fill:var(--accent)}
+svg .bt{font-size:12.5px} svg .bs{font-size:10.5px;fill:var(--muted)}
+table{border-collapse:collapse;font:400 .9rem var(--label);width:100%}
+.tw{overflow-x:auto}
+th,td{text-align:left;padding:6px 10px 6px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;color:var(--muted);letter-spacing:.04em}
+td.num{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.foot{font:400 .85rem/1.5 var(--label);color:var(--muted)}
+var{font-style:italic}
+</style>
+
+<main>
+<header style="display:grid;gap:12px">
+  <div class="meta">Canonical sheet · v9.8 · 2026-10-18</div>
+  <h1>The Novelty Engine, in one sheet</h1>
+  <p class="lede">An agent that predicts one of sixteen external streams it cannot influence, and must decide which stream to watch. The question the maths answers: when does choosing <em>where to look</em> make prediction better, and when does it not?</p>
+  <p>Short answer, proved below and measured on 24 seeds: choosing once, on reference data, and then freezing the choice works whenever the streams differ in learnability. Choosing moment by moment, from the agent's own surprise, has never beaten a shuffled control.</p>
+</header>
+
+<section>
+  <h2><span class="n">§0</span>Two objects</h2>
+  <div class="two">
+    <div style="display:grid;gap:10px">
+      <p><b>The engine</b> is a closed loop. It observes <var>y</var><sub>t</sub> = [<var>x</var>, <var>s</var>, <var>z</var>]: sixteen amplitude moduli <var>x</var> of its state ψ, six internal variables <var>s</var>, and one external value <var>z</var>. A forward model predicts <var>y</var>; a rank rule turns the error into surprise and progress. The internal state and the policy act on surprise and progress, and the policy sets the rate of a collapse that moves attention to another stream.</p>
+      <p><b>The kernel</b> keeps only what the results needed. It scores every stream on reference data, freezes the best four, and cycles through them. It has no ψ, no policy, no internal state and no collapse. It is 163 lines of numpy.</p>
+    </div>
+    <figure>
+      <div class="sv"><svg viewBox="0 0 420 276" role="img" aria-label="Engine loop and kernel pipeline">
+<defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="ahf" d="M0,0 L8,4 L0,8 z"/></marker>
+<marker id="ahk" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="ahk" d="M0,0 L8,4 L0,8 z"/></marker></defs>
+<text class="hdr" x="8" y="14">engine (v9.8)</text>
+<rect class="box" x="8" y="26" width="116" height="40" rx="4"/><text class="bt" x="66.0" y="43" text-anchor="middle">observe y</text><text class="bs" x="66.0" y="57" text-anchor="middle">[x, s, z]</text>
+<rect class="box" x="152" y="26" width="116" height="40" rx="4"/><text class="bt" x="210.0" y="43" text-anchor="middle">forward model</text><text class="bs" x="210.0" y="57" text-anchor="middle">ridge, 24 steps</text>
+<rect class="box" x="296" y="26" width="116" height="40" rx="4"/><text class="bt" x="354.0" y="43" text-anchor="middle">rank rule</text><text class="bs" x="354.0" y="57" text-anchor="middle">surprise · progress · u</text>
+<rect class="box" x="296" y="114" width="116" height="40" rx="4"/><text class="bt" x="354.0" y="131" text-anchor="middle">internal state</text><text class="bs" x="354.0" y="145" text-anchor="middle">pain, survival, …</text>
+<rect class="box" x="152" y="114" width="116" height="40" rx="4"/><text class="bt" x="210.0" y="131" text-anchor="middle">policy</text><text class="bs" x="210.0" y="145" text-anchor="middle">hold · base · jump</text>
+<rect class="box" x="8" y="114" width="116" height="40" rx="4"/><text class="bt" x="66.0" y="131" text-anchor="middle">collapse</text><text class="bs" x="66.0" y="145" text-anchor="middle">Orch-OR, refractory 50</text>
+<path class="arr" d="M124,46 L150,46" marker-end="url(#ah)"/>
+<path class="arr" d="M268,46 L294,46" marker-end="url(#ah)"/>
+<path class="arr" d="M354.0,66 L354.0,112" marker-end="url(#ah)"/>
+<path class="arr" d="M296,134 L270,134" marker-end="url(#ah)"/>
+<path class="arr" d="M152,134 L126,134" marker-end="url(#ah)"/>
+<path class="arr" d="M66.0,114 L66.0,68" marker-end="url(#ah)"/>
+<path class="arr" d="M110,114 L172,68" stroke-dasharray="4 3" marker-end="url(#ah)"/>
+<text class="bs" x="60.0" y="94.0" text-anchor="end">attend</text>
+<text class="bs" x="178" y="94.0">efference</text>
+<text class="hdr" x="8" y="200">kernel</text>
+<rect class="box k" x="8" y="212" width="92" height="40" rx="4"/><text class="bt" x="54.0" y="229" text-anchor="middle">reference</text><text class="bs" x="54.0" y="243" text-anchor="middle">steps 1–200</text>
+<rect class="box k" x="112" y="212" width="92" height="40" rx="4"/><text class="bt" x="158.0" y="229" text-anchor="middle">score</text><text class="bs" x="158.0" y="243" text-anchor="middle">error / variance</text>
+<rect class="box k" x="216" y="212" width="92" height="40" rx="4"/><text class="bt" x="262.0" y="229" text-anchor="middle">freeze</text><text class="bs" x="262.0" y="243" text-anchor="middle">best 4</text>
+<rect class="box k" x="320" y="212" width="92" height="40" rx="4"/><text class="bt" x="366.0" y="229" text-anchor="middle">cycle</text><text class="bs" x="366.0" y="243" text-anchor="middle">100 steps each</text>
+<path class="arr k" d="M100,232 L110,232" marker-end="url(#ahk)"/>
+<path class="arr k" d="M204,232 L214,232" marker-end="url(#ahk)"/>
+<path class="arr k" d="M308,232 L318,232" marker-end="url(#ahk)"/>
+</svg></div>
+      <figcaption>Top: the engine's loop (grey). Bottom: the kernel (blue outline), which reproduces the design result on its own.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">§1</span>Definitions</h2>
+  <div class="eq">observation   y_t = [ x_t , s_t , z_t ],  x = |ψ[0:16]|,  s ∈ [0,1]^6,  z_t = source[attend_t]_t
+forward model ŷ_t = B y_{t−1} + b,  fit on the M = 24 transitions just before what is scored
+ridge         (B,b) = argmin Σ‖y_t − B y_{t−1} − b‖² + λ‖B‖²,   λ = r · tr(XᵀX)/p,  r = 10⁻²
+v9.8 blocks   [x,s]_t ← [x,s]_{t−1}      z_t ← z_{t−1}        (v9.7: y_t ← y_{t−1}, all 23 inputs)
+errors        window w  = mean error of the last W = 6 transitions
+              blocks e_k = mean error of block k, k = 1..K, K = 8, each scored the same way
+rank rule     surprise = 1[w > max_k e_k]   progress = 1[w < min_k e_k]   u = (1/K) Σ 1[e_k < w]
+state         pain ← (1−a) pain + a·u     insight ← EMA(progress)
+              survival, imagination, dream, process: bounded EMAs in [0,1]
+policy        surprise → rate × 0.25    progress → × 1    bored ≥ patience steps → × 4
+efference     after an own collapse: clear history, ignore 50 steps (= refractory)
+fixed scale   err_i = raw mean squared z error / Var_ref(source i)
+kernel        score_i = mean out-of-sample err_i on reference steps 1..200
+              A = the 4 lowest scores (frozen);  run: cycle A, 100 steps per source</div>
+</section>
+
+<section>
+  <h2><span class="n">§2</span>The rank rule has an exact false-alarm rate</h2>
+  <div class="thm"><b class="k">Theorem 1</b>
+    <p>If the window error and the <var>K</var> block errors (<var>w</var>, <var>e</var><sub>1</sub>, …, <var>e</var><sub>K</sub>) are exchangeable with no ties, then P(surprise) = P(progress) = 1/(<var>K</var>+1), and <var>K</var>·<var>u</var> is uniform on {0, …, <var>K</var>}. With <var>K</var> = 8 the rate is 1/9 ≈ 0.111.</p>
+  </div>
+  <div class="proof"><p><i>Proof.</i> Exchangeability makes each of the <var>K</var>+1 values equally likely to be the largest, so P(<var>w</var> = max) = 1/(<var>K</var>+1); the same holds for the smallest. The rank of <var>w</var> among the <var>K</var>+1 values is uniform on {0, …, <var>K</var>}, and that rank is <var>K</var>·<var>u</var>. <span class="qed">∎</span></p>
+  <p>Why the efference copy exists: a collapse moves ψ, and errors scored across that jump are not exchangeable with earlier blocks. Clearing the history and ignoring the refractory steps removes the self-caused part, so the theorem's assumption holds. The theorem also fixes the pain equilibrium: E[<var>u</var>] = 1/2 at chance, which is why survival was built to settle at 0.91 there.</p>
+  <p class="ev">Measured: blocks overlap and are fitted on different data, so exchangeability is approximate. The rolling-origin null fired at 8% against 11.1% predicted (gating test).</p></div>
+</section>
+
+<section>
+  <h2><span class="n">§3</span>The graded bank has a closed-form oracle</h2>
+  <div class="thm"><b class="k">Theorem 2</b>
+    <p>Let <var>s</var><sub>t</sub> = ρ<var>s</var><sub>t−1</sub> + √(1−ρ²) ε<sub>t</sub> and <var>z</var><sub>t</sub> = (<var>s</var><sub>t</sub> + σ<var>n</var><sub>t</sub>)/√(1+σ²), with ε, <var>n</var> independent standard normals. Then Var <var>z</var> = 1, and the best predictor of <var>z</var><sub>t</sub> that is linear in <var>z</var><sub>t−1</sub> leaves error 1 − <var>c</var>², where <var>c</var> = ρ/(1+σ²).</p>
+  </div>
+  <div class="proof"><p><i>Proof.</i> Var <var>s</var> = 1, so Var <var>z</var> = (1+σ²)/(1+σ²) = 1. The noise is independent across time, so Cov(<var>z</var><sub>t</sub>, <var>z</var><sub>t−1</sub>) = Cov(<var>s</var><sub>t</sub>, <var>s</var><sub>t−1</sub>)/(1+σ²) = <var>c</var>. The best linear predictor is <var>c</var>·<var>z</var><sub>t−1</sub>, with error 1 − 2<var>c</var>² + <var>c</var>² = 1 − <var>c</var>². <span class="qed">∎</span></p>
+  <p>ρ runs from 0.30 to 0.95 and σ from 0 to 1, each permuted per seed, so the oracle error lies between 0.0975 and 0.9775. <var>z</var> is ARMA(1,1), so a predictor that uses the whole past (a Kalman filter) can do better. This is the oracle for the one-lag class the kernel uses, and the kernel's error sits within 0–16% of it.</p></div>
+</section>
+
+<section>
+  <h2><span class="n">§4</span>Selection beats random, and says when</h2>
+  <div class="thm"><b class="k">Theorem 3</b>
+    <p>Let <var>n</var> sources have true errors θ<sub>1</sub> ≤ … ≤ θ<sub><var>n</var></sub>, and reference scores <var>S</var><sub>i</sub> = θ<sub>i</sub> + ε<sub>i</sub> with (ε<sub>i</sub>) exchangeable, continuous with full support, and independent of θ. Admit the <var>k</var> lowest scores. Then the expected mean true error of the admitted set is at most the mean of a uniformly random <var>k</var>-set, with equality if and only if all θ are equal.</p>
+  </div>
+  <div class="proof">
+    <p><i>Proof.</i> Let <var>p</var><sub>i</sub> = P(<var>i</var> admitted); Σ<var>p</var><sub>i</sub> = <var>k</var>. Take <var>i</var> &lt; <var>j</var>, and let <i>A</i> = {<var>j</var> admitted, <var>i</var> not} and <i>B</i> = {<var>i</var> admitted, <var>j</var> not}. Swapping ε<sub>i</sub> and ε<sub>j</sub> preserves the joint law. On <i>A</i> the swap gives <var>i</var> the score θ<sub>i</sub> + ε<sub>j</sub> ≤ <var>S</var><sub>j</sub>, which was among the <var>k</var> lowest, and gives <var>j</var> the score θ<sub>j</sub> + ε<sub>i</sub> ≥ <var>S</var><sub>i</sub>, which was not. The other scores do not change, so the swap maps <i>A</i> into <i>B</i> and P(<i>A</i>) ≤ P(<i>B</i>). Hence <var>p</var><sub>i</sub> − <var>p</var><sub>j</sub> = P(<i>B</i>) − P(<i>A</i>) ≥ 0, so <var>p</var> is non-increasing while θ is non-decreasing. By Chebyshev's sum inequality,</p>
+    <div class="eq">E[ (1/k) Σ_{i∈A} θ_i ]  =  (1/k) Σ_i p_i θ_i
+                     ≤  (1/k)·(1/n)·(Σ_i p_i)(Σ_i θ_i)
+                     =  (1/n) Σ_i θ_i  =  E[ random k-set ]</div>
+    <p>Equality in Chebyshev's inequality needs θ or <var>p</var> to be constant. If the θ are not all equal, the lowest and highest sources differ in θ, and with continuous noise of full support the selection probabilities of those two sources also differ. <span class="qed">∎</span></p>
+    <p>The run is scored on source times 201–1000, disjoint from the reference period. The reported error is therefore an unbiased measurement of the admitted sources, free of the winner's curse that inflates the scores themselves. The equality case is the failed non-noise control: those learnable sources were near-identical (θ almost constant), so the predicted gain was near zero, and the measured gain was −0.059 with a CI that crossed zero.</p>
+    <p class="ev">The proof assumes identically distributed score noise. Real score noise is heteroscedastic; the kernel result below is the empirical check.</p>
+  </div>
+  <div class="two">
+    <figure>
+      <div class="sv"><svg viewBox="0 0 420 360" role="img" aria-label="Reference score against oracle error">
+<line class="grid" x1="52.0" x2="52.0" y1="18" y2="314"/>
+<text class="tick" x="52.0" y="330" text-anchor="middle">0.0</text>
+<line class="grid" x1="122.4" x2="122.4" y1="18" y2="314"/>
+<text class="tick" x="122.4" y="330" text-anchor="middle">0.2</text>
+<line class="grid" x1="192.8" x2="192.8" y1="18" y2="314"/>
+<text class="tick" x="192.8" y="330" text-anchor="middle">0.4</text>
+<line class="grid" x1="263.2" x2="263.2" y1="18" y2="314"/>
+<text class="tick" x="263.2" y="330" text-anchor="middle">0.6</text>
+<line class="grid" x1="333.6" x2="333.6" y1="18" y2="314"/>
+<text class="tick" x="333.6" y="330" text-anchor="middle">0.8</text>
+<line class="grid" x1="404.0" x2="404.0" y1="18" y2="314"/>
+<text class="tick" x="404.0" y="330" text-anchor="middle">1.0</text>
+<line class="grid" x1="52" x2="404" y1="314.0" y2="314.0"/>
+<text class="tick" x="44" y="318.0" text-anchor="end">0.0</text>
+<line class="grid" x1="52" x2="404" y1="240.0" y2="240.0"/>
+<text class="tick" x="44" y="244.0" text-anchor="end">0.3</text>
+<line class="grid" x1="52" x2="404" y1="166.0" y2="166.0"/>
+<text class="tick" x="44" y="170.0" text-anchor="end">0.6</text>
+<line class="grid" x1="52" x2="404" y1="92.0" y2="92.0"/>
+<text class="tick" x="44" y="96.0" text-anchor="end">0.9</text>
+<line class="grid" x1="52" x2="404" y1="18.0" y2="18.0"/>
+<text class="tick" x="44" y="22.0" text-anchor="end">1.2</text>
+<line class="diag" x1="52.0" y1="314.0" x2="404.0" y2="67.3"/>
+<circle class="dot adm" cx="232.2" cy="169.4" r="3.2"/>
+<circle class="dot" cx="338.9" cy="93.4" r="2.4"/>
+<circle class="dot" cx="386.5" cy="57.8" r="2.4"/>
+<circle class="dot adm" cx="175.5" cy="211.6" r="3.2"/>
+<circle class="dot" cx="275.3" cy="107.9" r="2.4"/>
+<circle class="dot" cx="350.8" cy="99.5" r="2.4"/>
+<circle class="dot" cx="364.9" cy="73.5" r="2.4"/>
+<circle class="dot adm" cx="117.2" cy="253.8" r="3.2"/>
+<circle class="dot" cx="359.0" cy="54.8" r="2.4"/>
+<circle class="dot" cx="362.0" cy="83.4" r="2.4"/>
+<circle class="dot" cx="342.3" cy="109.4" r="2.4"/>
+<circle class="dot" cx="376.4" cy="60.0" r="2.4"/>
+<circle class="dot" cx="338.4" cy="79.4" r="2.4"/>
+<circle class="dot" cx="341.7" cy="101.7" r="2.4"/>
+<circle class="dot" cx="301.9" cy="123.6" r="2.4"/>
+<circle class="dot adm" cx="300.2" cy="125.6" r="3.2"/>
+<circle class="dot" cx="338.4" cy="63.3" r="2.4"/>
+<circle class="dot" cx="369.1" cy="61.3" r="2.4"/>
+<circle class="dot" cx="362.0" cy="88.4" r="2.4"/>
+<circle class="dot adm" cx="197.7" cy="203.9" r="3.2"/>
+<circle class="dot adm" cx="193.5" cy="172.8" r="3.2"/>
+<circle class="dot adm" cx="279.5" cy="145.9" r="3.2"/>
+<circle class="dot" cx="372.1" cy="65.9" r="2.4"/>
+<circle class="dot" cx="378.3" cy="69.3" r="2.4"/>
+<circle class="dot" cx="329.6" cy="75.3" r="2.4"/>
+<circle class="dot" cx="281.6" cy="131.4" r="2.4"/>
+<circle class="dot" cx="313.3" cy="82.7" r="2.4"/>
+<circle class="dot" cx="343.8" cy="84.2" r="2.4"/>
+<circle class="dot" cx="275.9" cy="113.1" r="2.4"/>
+<circle class="dot adm" cx="97.3" cy="243.7" r="3.2"/>
+<circle class="dot" cx="378.3" cy="60.9" r="2.4"/>
+<circle class="dot" cx="381.6" cy="70.2" r="2.4"/>
+<circle class="dot" cx="308.8" cy="145.0" r="2.4"/>
+<circle class="dot adm" cx="136.5" cy="201.5" r="3.2"/>
+<circle class="dot" cx="343.4" cy="80.2" r="2.4"/>
+<circle class="dot adm" cx="211.4" cy="199.1" r="3.2"/>
+<circle class="dot" cx="356.7" cy="71.4" r="2.4"/>
+<circle class="dot" cx="353.2" cy="79.5" r="2.4"/>
+<circle class="dot adm" cx="197.7" cy="182.9" r="3.2"/>
+<circle class="dot" cx="314.6" cy="133.2" r="2.4"/>
+<circle class="dot" cx="353.2" cy="76.3" r="2.4"/>
+<circle class="dot" cx="237.9" cy="154.2" r="2.4"/>
+<circle class="dot adm" cx="141.6" cy="235.6" r="3.2"/>
+<circle class="dot" cx="376.0" cy="57.1" r="2.4"/>
+<circle class="dot" cx="366.2" cy="75.7" r="2.4"/>
+<circle class="dot" cx="341.8" cy="80.7" r="2.4"/>
+<circle class="dot" cx="393.7" cy="40.1" r="2.4"/>
+<circle class="dot" cx="379.8" cy="54.5" r="2.4"/>
+<circle class="dot" cx="380.5" cy="57.5" r="2.4"/>
+<circle class="dot" cx="244.4" cy="139.0" r="2.4"/>
+<circle class="dot adm" cx="302.2" cy="167.0" r="3.2"/>
+<circle class="dot adm" cx="242.2" cy="150.1" r="3.2"/>
+<circle class="dot" cx="301.7" cy="123.1" r="2.4"/>
+<circle class="dot" cx="381.5" cy="65.7" r="2.4"/>
+<circle class="dot adm" cx="127.1" cy="251.1" r="3.2"/>
+<circle class="dot adm" cx="209.0" cy="209.0" r="3.2"/>
+<circle class="dot" cx="372.3" cy="70.2" r="2.4"/>
+<circle class="dot" cx="362.2" cy="72.6" r="2.4"/>
+<circle class="dot" cx="372.1" cy="50.4" r="2.4"/>
+<circle class="dot" cx="362.9" cy="77.4" r="2.4"/>
+<circle class="dot" cx="376.5" cy="45.9" r="2.4"/>
+<circle class="dot" cx="267.9" cy="113.4" r="2.4"/>
+<circle class="dot" cx="314.6" cy="114.5" r="2.4"/>
+<circle class="dot" cx="296.4" cy="132.3" r="2.4"/>
+<circle class="dot" cx="384.3" cy="50.6" r="2.4"/>
+<circle class="dot" cx="393.7" cy="42.2" r="2.4"/>
+<circle class="dot" cx="381.6" cy="37.5" r="2.4"/>
+<circle class="dot" cx="284.8" cy="161.3" r="2.4"/>
+<circle class="dot adm" cx="127.1" cy="216.1" r="3.2"/>
+<circle class="dot adm" cx="221.3" cy="188.9" r="3.2"/>
+<circle class="dot" cx="275.3" cy="147.5" r="2.4"/>
+<circle class="dot" cx="367.4" cy="78.9" r="2.4"/>
+<circle class="dot" cx="244.4" cy="132.6" r="2.4"/>
+<circle class="dot adm" cx="209.0" cy="177.9" r="3.2"/>
+<circle class="dot" cx="378.8" cy="80.8" r="2.4"/>
+<circle class="dot" cx="237.9" cy="140.7" r="2.4"/>
+<circle class="dot" cx="363.0" cy="63.2" r="2.4"/>
+<circle class="dot adm" cx="114.6" cy="265.6" r="3.2"/>
+<circle class="dot" cx="364.3" cy="84.2" r="2.4"/>
+<circle class="dot" cx="343.8" cy="91.0" r="2.4"/>
+<circle class="dot" cx="379.8" cy="68.9" r="2.4"/>
+<circle class="dot adm" cx="258.1" cy="154.3" r="3.2"/>
+<circle class="dot" cx="333.1" cy="97.1" r="2.4"/>
+<circle class="dot adm" cx="169.6" cy="203.2" r="3.2"/>
+<circle class="dot" cx="245.0" cy="134.7" r="2.4"/>
+<circle class="dot" cx="378.3" cy="40.2" r="2.4"/>
+<circle class="dot" cx="292.3" cy="108.4" r="2.4"/>
+<circle class="dot" cx="260.8" cy="145.3" r="2.4"/>
+<circle class="dot" cx="313.3" cy="90.1" r="2.4"/>
+<circle class="dot adm" cx="185.2" cy="205.0" r="3.2"/>
+<circle class="dot adm" cx="293.6" cy="151.5" r="3.2"/>
+<circle class="dot" cx="301.7" cy="92.8" r="2.4"/>
+<circle class="dot" cx="251.7" cy="118.3" r="2.4"/>
+<circle class="dot" cx="392.1" cy="50.2" r="2.4"/>
+<circle class="dot" cx="396.1" cy="31.9" r="2.4"/>
+<circle class="dot" cx="364.9" cy="91.9" r="2.4"/>
+<circle class="dot adm" cx="151.8" cy="238.8" r="3.2"/>
+<circle class="dot adm" cx="110.3" cy="264.0" r="3.2"/>
+<circle class="dot" cx="326.8" cy="82.5" r="2.4"/>
+<circle class="dot" cx="396.1" cy="91.6" r="2.4"/>
+<circle class="dot" cx="386.5" cy="71.2" r="2.4"/>
+<circle class="dot adm" cx="193.5" cy="195.8" r="3.2"/>
+<circle class="dot" cx="356.4" cy="81.0" r="2.4"/>
+<circle class="dot" cx="375.5" cy="70.8" r="2.4"/>
+<circle class="dot adm" cx="191.5" cy="187.9" r="3.2"/>
+<circle class="dot" cx="337.1" cy="102.9" r="2.4"/>
+<circle class="dot" cx="294.6" cy="100.7" r="2.4"/>
+<circle class="dot" cx="338.9" cy="93.7" r="2.4"/>
+<circle class="dot" cx="381.5" cy="61.4" r="2.4"/>
+<circle class="dot" cx="323.7" cy="94.5" r="2.4"/>
+<circle class="dot" cx="340.6" cy="102.9" r="2.4"/>
+<circle class="dot" cx="221.3" cy="178.1" r="2.4"/>
+<circle class="dot adm" cx="207.7" cy="196.5" r="3.2"/>
+<circle class="dot adm" cx="236.4" cy="188.8" r="3.2"/>
+<circle class="dot adm" cx="289.3" cy="156.7" r="3.2"/>
+<circle class="dot" cx="370.7" cy="101.0" r="2.4"/>
+<circle class="dot" cx="381.6" cy="55.5" r="2.4"/>
+<circle class="dot" cx="329.1" cy="135.4" r="2.4"/>
+<circle class="dot" cx="300.2" cy="108.3" r="2.4"/>
+<circle class="dot" cx="309.6" cy="104.0" r="2.4"/>
+<circle class="dot" cx="364.9" cy="45.0" r="2.4"/>
+<circle class="dot" cx="297.4" cy="112.9" r="2.4"/>
+<circle class="dot" cx="285.9" cy="121.5" r="2.4"/>
+<circle class="dot" cx="388.8" cy="70.6" r="2.4"/>
+<circle class="dot" cx="387.7" cy="64.0" r="2.4"/>
+<circle class="dot" cx="310.9" cy="131.1" r="2.4"/>
+<circle class="dot adm" cx="244.4" cy="160.3" r="3.2"/>
+<circle class="dot" cx="275.7" cy="131.5" r="2.4"/>
+<circle class="dot adm" cx="257.9" cy="156.9" r="3.2"/>
+<circle class="dot" cx="317.6" cy="139.8" r="2.4"/>
+<circle class="dot adm" cx="306.5" cy="159.2" r="3.2"/>
+<circle class="dot" cx="317.1" cy="71.1" r="2.4"/>
+<circle class="dot adm" cx="189.0" cy="178.2" r="3.2"/>
+<circle class="dot" cx="290.6" cy="149.4" r="2.4"/>
+<circle class="dot" cx="294.6" cy="116.8" r="2.4"/>
+<circle class="dot" cx="372.3" cy="53.3" r="2.4"/>
+<circle class="dot" cx="362.0" cy="76.9" r="2.4"/>
+<circle class="dot" cx="381.6" cy="65.0" r="2.4"/>
+<circle class="dot" cx="334.8" cy="69.8" r="2.4"/>
+<circle class="dot" cx="250.7" cy="119.9" r="2.4"/>
+<circle class="dot" cx="381.7" cy="64.0" r="2.4"/>
+<circle class="dot adm" cx="97.3" cy="267.5" r="3.2"/>
+<circle class="dot" cx="356.2" cy="73.7" r="2.4"/>
+<circle class="dot" cx="387.7" cy="46.4" r="2.4"/>
+<circle class="dot" cx="277.0" cy="105.5" r="2.4"/>
+<circle class="dot" cx="362.1" cy="43.3" r="2.4"/>
+<circle class="dot adm" cx="337.1" cy="118.2" r="3.2"/>
+<circle class="dot" cx="325.1" cy="94.4" r="2.4"/>
+<circle class="dot" cx="375.5" cy="69.5" r="2.4"/>
+<circle class="dot" cx="300.4" cy="99.5" r="2.4"/>
+<circle class="dot" cx="343.8" cy="78.6" r="2.4"/>
+<circle class="dot" cx="294.6" cy="103.6" r="2.4"/>
+<circle class="dot" cx="327.9" cy="65.1" r="2.4"/>
+<circle class="dot" cx="314.2" cy="71.8" r="2.4"/>
+<circle class="dot" cx="388.8" cy="40.5" r="2.4"/>
+<circle class="dot adm" cx="321.4" cy="106.1" r="3.2"/>
+<circle class="dot adm" cx="244.4" cy="125.3" r="3.2"/>
+<circle class="dot" cx="333.6" cy="82.7" r="2.4"/>
+<circle class="dot adm" cx="175.3" cy="221.9" r="3.2"/>
+<circle class="dot" cx="363.9" cy="88.5" r="2.4"/>
+<circle class="dot" cx="347.3" cy="88.9" r="2.4"/>
+<circle class="dot" cx="384.8" cy="64.3" r="2.4"/>
+<circle class="dot adm" cx="208.9" cy="190.7" r="3.2"/>
+<circle class="dot" cx="343.4" cy="123.7" r="2.4"/>
+<circle class="dot" cx="313.3" cy="119.5" r="2.4"/>
+<circle class="dot" cx="373.4" cy="74.8" r="2.4"/>
+<circle class="dot" cx="344.8" cy="47.3" r="2.4"/>
+<circle class="dot" cx="374.7" cy="64.0" r="2.4"/>
+<circle class="dot" cx="285.5" cy="135.5" r="2.4"/>
+<circle class="dot" cx="279.5" cy="108.1" r="2.4"/>
+<circle class="dot" cx="370.4" cy="38.6" r="2.4"/>
+<circle class="dot adm" cx="232.2" cy="143.6" r="3.2"/>
+<circle class="dot adm" cx="150.7" cy="262.2" r="3.2"/>
+<circle class="dot" cx="294.6" cy="129.1" r="2.4"/>
+<circle class="dot adm" cx="256.8" cy="141.9" r="3.2"/>
+<circle class="dot" cx="381.7" cy="68.7" r="2.4"/>
+<circle class="dot" cx="367.8" cy="51.6" r="2.4"/>
+<circle class="dot" cx="323.7" cy="122.5" r="2.4"/>
+<circle class="dot" cx="351.8" cy="77.8" r="2.4"/>
+<circle class="dot" cx="304.7" cy="111.3" r="2.4"/>
+<circle class="dot" cx="326.3" cy="76.9" r="2.4"/>
+<circle class="dot" cx="373.4" cy="64.6" r="2.4"/>
+<circle class="dot" cx="232.0" cy="144.5" r="2.4"/>
+<circle class="dot" cx="374.7" cy="51.6" r="2.4"/>
+<circle class="dot adm" cx="228.1" cy="217.7" r="3.2"/>
+<circle class="dot adm" cx="229.0" cy="177.4" r="3.2"/>
+<circle class="dot adm" cx="86.3" cy="283.0" r="3.2"/>
+<circle class="dot adm" cx="262.2" cy="182.9" r="3.2"/>
+<circle class="dot" cx="309.6" cy="98.7" r="2.4"/>
+<circle class="dot" cx="387.7" cy="34.5" r="2.4"/>
+<circle class="dot" cx="377.2" cy="59.7" r="2.4"/>
+<circle class="dot" cx="357.3" cy="71.6" r="2.4"/>
+<circle class="dot" cx="297.4" cy="122.8" r="2.4"/>
+<circle class="dot" cx="367.2" cy="80.4" r="2.4"/>
+<circle class="dot" cx="373.2" cy="67.3" r="2.4"/>
+<circle class="dot adm" cx="236.4" cy="193.0" r="3.2"/>
+<circle class="dot" cx="251.7" cy="113.3" r="2.4"/>
+<circle class="dot" cx="362.2" cy="81.3" r="2.4"/>
+<circle class="dot" cx="369.1" cy="37.6" r="2.4"/>
+<circle class="dot" cx="314.2" cy="99.3" r="2.4"/>
+<circle class="dot" cx="351.3" cy="70.9" r="2.4"/>
+<circle class="dot" cx="361.4" cy="67.7" r="2.4"/>
+<circle class="dot adm" cx="239.0" cy="198.1" r="3.2"/>
+<circle class="dot" cx="382.6" cy="67.6" r="2.4"/>
+<circle class="dot adm" cx="136.5" cy="248.9" r="3.2"/>
+<circle class="dot" cx="336.4" cy="62.9" r="2.4"/>
+<circle class="dot" cx="372.1" cy="87.7" r="2.4"/>
+<circle class="dot adm" cx="144.0" cy="235.4" r="3.2"/>
+<circle class="dot adm" cx="229.0" cy="177.5" r="3.2"/>
+<circle class="dot" cx="386.5" cy="45.8" r="2.4"/>
+<circle class="dot" cx="381.5" cy="59.9" r="2.4"/>
+<circle class="dot adm" cx="246.2" cy="189.9" r="3.2"/>
+<circle class="dot" cx="278.3" cy="129.6" r="2.4"/>
+<circle class="dot" cx="256.8" cy="124.4" r="2.4"/>
+<circle class="dot" cx="291.0" cy="96.2" r="2.4"/>
+<circle class="dot" cx="285.9" cy="117.8" r="2.4"/>
+<circle class="dot adm" cx="313.3" cy="133.3" r="3.2"/>
+<circle class="dot" cx="358.1" cy="74.4" r="2.4"/>
+<circle class="dot adm" cx="260.5" cy="158.0" r="3.2"/>
+<circle class="dot" cx="331.7" cy="131.7" r="2.4"/>
+<circle class="dot" cx="314.6" cy="119.8" r="2.4"/>
+<circle class="dot" cx="372.6" cy="64.8" r="2.4"/>
+<circle class="dot" cx="334.7" cy="93.4" r="2.4"/>
+<circle class="dot" cx="382.8" cy="37.7" r="2.4"/>
+<circle class="dot adm" cx="136.5" cy="191.8" r="3.2"/>
+<circle class="dot" cx="350.8" cy="89.3" r="2.4"/>
+<circle class="dot adm" cx="300.4" cy="129.1" r="3.2"/>
+<circle class="dot" cx="333.4" cy="66.1" r="2.4"/>
+<circle class="dot" cx="356.7" cy="66.4" r="2.4"/>
+<circle class="dot" cx="337.1" cy="107.4" r="2.4"/>
+<circle class="dot" cx="308.8" cy="69.2" r="2.4"/>
+<circle class="dot" cx="356.1" cy="99.2" r="2.4"/>
+<circle class="dot adm" cx="212.3" cy="181.4" r="3.2"/>
+<circle class="dot" cx="362.5" cy="82.9" r="2.4"/>
+<circle class="dot" cx="339.5" cy="123.4" r="2.4"/>
+<circle class="dot" cx="353.2" cy="84.2" r="2.4"/>
+<circle class="dot" cx="293.1" cy="92.9" r="2.4"/>
+<circle class="dot" cx="386.9" cy="38.7" r="2.4"/>
+<circle class="dot" cx="369.1" cy="80.5" r="2.4"/>
+<circle class="dot adm" cx="218.9" cy="184.6" r="3.2"/>
+<circle class="dot" cx="302.2" cy="150.2" r="2.4"/>
+<circle class="dot" cx="382.6" cy="59.3" r="2.4"/>
+<circle class="dot" cx="313.3" cy="104.3" r="2.4"/>
+<circle class="dot" cx="390.5" cy="44.0" r="2.4"/>
+<circle class="dot" cx="376.5" cy="73.7" r="2.4"/>
+<circle class="dot" cx="341.7" cy="66.7" r="2.4"/>
+<circle class="dot adm" cx="151.8" cy="223.9" r="3.2"/>
+<circle class="dot" cx="351.4" cy="59.3" r="2.4"/>
+<circle class="dot" cx="267.9" cy="121.8" r="2.4"/>
+<circle class="dot" cx="367.4" cy="72.6" r="2.4"/>
+<circle class="dot" cx="376.4" cy="72.9" r="2.4"/>
+<circle class="dot adm" cx="216.4" cy="229.5" r="3.2"/>
+<circle class="dot" cx="276.0" cy="108.8" r="2.4"/>
+<circle class="dot adm" cx="211.4" cy="209.4" r="3.2"/>
+<circle class="dot" cx="340.1" cy="98.8" r="2.4"/>
+<circle class="dot adm" cx="209.0" cy="150.7" r="3.2"/>
+<circle class="dot" cx="293.1" cy="119.2" r="2.4"/>
+<circle class="dot" cx="302.4" cy="107.3" r="2.4"/>
+<circle class="dot" cx="386.8" cy="47.0" r="2.4"/>
+<circle class="dot" cx="304.7" cy="121.5" r="2.4"/>
+<circle class="dot" cx="370.4" cy="86.7" r="2.4"/>
+<circle class="dot" cx="325.1" cy="73.7" r="2.4"/>
+<circle class="dot" cx="327.9" cy="119.8" r="2.4"/>
+<circle class="dot" cx="377.2" cy="49.6" r="2.4"/>
+<circle class="dot adm" cx="228.1" cy="193.0" r="3.2"/>
+<circle class="dot adm" cx="117.2" cy="235.6" r="3.2"/>
+<circle class="dot" cx="301.7" cy="130.3" r="2.4"/>
+<circle class="dot adm" cx="301.9" cy="144.4" r="3.2"/>
+<circle class="dot" cx="376.4" cy="72.6" r="2.4"/>
+<circle class="dot adm" cx="275.9" cy="141.2" r="3.2"/>
+<circle class="dot" cx="324.6" cy="131.6" r="2.4"/>
+<circle class="dot" cx="372.8" cy="53.5" r="2.4"/>
+<circle class="dot adm" cx="189.0" cy="170.8" r="3.2"/>
+<circle class="dot" cx="376.0" cy="62.3" r="2.4"/>
+<circle class="dot adm" cx="258.1" cy="164.8" r="3.2"/>
+<circle class="dot adm" cx="211.4" cy="201.2" r="3.2"/>
+<circle class="dot" cx="343.4" cy="101.9" r="2.4"/>
+<circle class="dot" cx="236.4" cy="160.6" r="2.4"/>
+<circle class="dot adm" cx="229.0" cy="196.6" r="3.2"/>
+<circle class="dot" cx="384.4" cy="47.0" r="2.4"/>
+<circle class="dot" cx="380.5" cy="31.0" r="2.4"/>
+<circle class="dot" cx="278.3" cy="115.8" r="2.4"/>
+<circle class="dot" cx="347.3" cy="97.6" r="2.4"/>
+<circle class="dot" cx="314.6" cy="99.0" r="2.4"/>
+<circle class="dot" cx="390.6" cy="76.1" r="2.4"/>
+<circle class="dot" cx="276.0" cy="107.1" r="2.4"/>
+<circle class="dot" cx="280.3" cy="139.7" r="2.4"/>
+<circle class="dot" cx="378.3" cy="107.2" r="2.4"/>
+<circle class="dot" cx="379.8" cy="66.9" r="2.4"/>
+<circle class="dot" cx="324.0" cy="110.4" r="2.4"/>
+<circle class="dot" cx="380.5" cy="52.0" r="2.4"/>
+<circle class="dot" cx="381.5" cy="62.6" r="2.4"/>
+<circle class="dot" cx="376.0" cy="66.8" r="2.4"/>
+<circle class="dot" cx="294.6" cy="85.9" r="2.4"/>
+<circle class="dot adm" cx="141.6" cy="236.1" r="3.2"/>
+<circle class="dot adm" cx="124.7" cy="265.4" r="3.2"/>
+<circle class="dot" cx="361.4" cy="103.9" r="2.4"/>
+<circle class="dot adm" cx="193.5" cy="199.0" r="3.2"/>
+<circle class="dot" cx="337.1" cy="67.0" r="2.4"/>
+<circle class="dot adm" cx="197.7" cy="174.9" r="3.2"/>
+<circle class="dot" cx="393.7" cy="47.0" r="2.4"/>
+<circle class="dot" cx="285.5" cy="138.1" r="2.4"/>
+<circle class="dot" cx="232.2" cy="132.2" r="2.4"/>
+<circle class="dot" cx="323.7" cy="96.0" r="2.4"/>
+<circle class="dot" cx="384.4" cy="95.5" r="2.4"/>
+<circle class="dot" cx="362.9" cy="70.7" r="2.4"/>
+<circle class="dot" cx="300.2" cy="112.4" r="2.4"/>
+<circle class="dot adm" cx="324.4" cy="129.6" r="3.2"/>
+<circle class="dot" cx="323.7" cy="86.9" r="2.4"/>
+<circle class="dot" cx="337.1" cy="112.9" r="2.4"/>
+<circle class="dot" cx="331.1" cy="87.3" r="2.4"/>
+<circle class="dot" cx="390.6" cy="56.2" r="2.4"/>
+<circle class="dot" cx="344.8" cy="74.5" r="2.4"/>
+<circle class="dot adm" cx="209.0" cy="132.6" r="3.2"/>
+<circle class="dot" cx="338.9" cy="70.5" r="2.4"/>
+<circle class="dot" cx="322.1" cy="103.9" r="2.4"/>
+<circle class="dot adm" cx="189.8" cy="246.9" r="3.2"/>
+<circle class="dot" cx="334.8" cy="76.1" r="2.4"/>
+<circle class="dot" cx="349.9" cy="69.6" r="2.4"/>
+<circle class="dot adm" cx="124.7" cy="225.8" r="3.2"/>
+<circle class="dot adm" cx="260.5" cy="167.7" r="3.2"/>
+<circle class="dot" cx="378.3" cy="76.9" r="2.4"/>
+<circle class="dot" cx="389.0" cy="42.6" r="2.4"/>
+<circle class="dot" cx="325.1" cy="135.1" r="2.4"/>
+<circle class="dot" cx="257.9" cy="149.0" r="2.4"/>
+<circle class="dot adm" cx="265.3" cy="154.5" r="3.2"/>
+<circle class="dot" cx="357.3" cy="80.7" r="2.4"/>
+<circle class="dot" cx="209.0" cy="146.5" r="2.4"/>
+<circle class="dot" cx="356.4" cy="82.8" r="2.4"/>
+<circle class="dot adm" cx="193.5" cy="211.9" r="3.2"/>
+<circle class="dot" cx="276.4" cy="124.1" r="2.4"/>
+<circle class="dot" cx="343.8" cy="113.9" r="2.4"/>
+<circle class="dot" cx="367.2" cy="42.5" r="2.4"/>
+<circle class="dot" cx="363.9" cy="52.9" r="2.4"/>
+<circle class="dot" cx="373.4" cy="97.8" r="2.4"/>
+<circle class="dot adm" cx="232.2" cy="189.1" r="3.2"/>
+<circle class="dot" cx="359.0" cy="87.8" r="2.4"/>
+<circle class="dot" cx="325.8" cy="134.2" r="2.4"/>
+<circle class="dot adm" cx="245.0" cy="145.4" r="3.2"/>
+<circle class="dot" cx="325.1" cy="121.3" r="2.4"/>
+<circle class="dot" cx="360.1" cy="73.8" r="2.4"/>
+<circle class="dot" cx="344.3" cy="78.8" r="2.4"/>
+<circle class="dot" cx="269.7" cy="109.8" r="2.4"/>
+<circle class="dot" cx="356.0" cy="88.9" r="2.4"/>
+<circle class="dot adm" cx="189.0" cy="138.3" r="3.2"/>
+<circle class="dot" cx="363.9" cy="72.3" r="2.4"/>
+<circle class="dot" cx="292.3" cy="124.4" r="2.4"/>
+<circle class="dot" cx="355.3" cy="96.1" r="2.4"/>
+<circle class="dot adm" cx="214.7" cy="199.9" r="3.2"/>
+<circle class="dot" cx="362.1" cy="44.9" r="2.4"/>
+<circle class="dot adm" cx="336.4" cy="142.6" r="3.2"/>
+<circle class="dot" cx="378.3" cy="63.4" r="2.4"/>
+<circle class="dot adm" cx="167.9" cy="236.0" r="3.2"/>
+<circle class="dot" cx="339.5" cy="86.9" r="2.4"/>
+<circle class="dot" cx="326.8" cy="93.0" r="2.4"/>
+<circle class="dot" cx="341.7" cy="77.7" r="2.4"/>
+<circle class="dot" cx="325.1" cy="93.2" r="2.4"/>
+<circle class="dot" cx="313.3" cy="82.0" r="2.4"/>
+<circle class="dot adm" cx="267.9" cy="145.9" r="3.2"/>
+<circle class="dot" cx="353.2" cy="70.7" r="2.4"/>
+<circle class="dot" cx="314.2" cy="107.1" r="2.4"/>
+<circle class="dot adm" cx="297.4" cy="122.0" r="3.2"/>
+<circle class="dot" cx="382.6" cy="49.2" r="2.4"/>
+<circle class="dot" cx="361.4" cy="68.9" r="2.4"/>
+<circle class="dot" cx="392.1" cy="41.7" r="2.4"/>
+<circle class="dot" cx="245.0" cy="105.6" r="2.4"/>
+<circle class="dot adm" cx="292.3" cy="158.1" r="3.2"/>
+<circle class="dot" cx="331.7" cy="74.6" r="2.4"/>
+<circle class="dot adm" cx="276.4" cy="115.2" r="3.2"/>
+<circle class="dot" cx="343.8" cy="86.3" r="2.4"/>
+<circle class="dot" cx="321.4" cy="80.5" r="2.4"/>
+<circle class="dot" cx="384.3" cy="51.3" r="2.4"/>
+<circle class="dot adm" cx="276.0" cy="118.4" r="3.2"/>
+<circle class="dot" cx="308.8" cy="110.0" r="2.4"/>
+<circle class="dot" cx="357.3" cy="59.6" r="2.4"/>
+<circle class="dot" cx="318.4" cy="64.3" r="2.4"/>
+<circle class="dot" cx="362.9" cy="42.8" r="2.4"/>
+<circle class="dot adm" cx="257.9" cy="131.5" r="3.2"/>
+<circle class="dot" cx="333.4" cy="112.2" r="2.4"/>
+<circle class="dot" cx="327.9" cy="90.0" r="2.4"/>
+<circle class="dot adm" cx="86.3" cy="282.3" r="3.2"/>
+<circle class="dot" cx="384.8" cy="60.1" r="2.4"/>
+<circle class="dot" cx="353.2" cy="58.5" r="2.4"/>
+<circle class="dot" cx="325.1" cy="97.2" r="2.4"/>
+<text class="axis" x="228.0" y="352" text-anchor="middle">oracle error 1 − c²  (true learnability)</text>
+<text class="axis" transform="translate(14 166.0) rotate(-90)" text-anchor="middle">reference score (200 steps)</text>
+</svg></div>
+      <figcaption>Kernel reference score against the oracle error, 24 seeds × 16 sources. Blue: admitted. Pearson 0.93; mean per-seed Spearman 0.88. Dashed line: score = oracle.</figcaption>
+    </figure>
+    <div style="display:grid;gap:10px;align-content:start">
+      <h3>Kernel, 24 seeds, 800 steps</h3>
+      <div class="tw"><table>
+        <tr><th>Set</th><th>Mean error</th><th>Oracle-best-4 overlap</th></tr>
+        <tr><td>Design (frozen best 4)</td><td class="num">0.528</td><td class="num">3.21</td></tr>
+        <tr><td>Random 4</td><td class="num">0.828</td><td class="num">0.88</td></tr>
+        <tr><td>Oracle best 4</td><td class="num">0.541</td><td class="num">4</td></tr>
+      </table></div>
+      <p>Design − random = <b>−0.300</b>, 95% CI [−0.353, −0.249], design better on 24 of 24 seeds. The overlap expected by chance is 1.0.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">§5</span>Standardising by the window punishes persistence</h2>
+  <div class="two">
+    <div class="thm"><b class="k">Proposition 4</b>
+      <p>For a unit-variance AR(1) with lag-1 correlation ρ, the expected variance of a window of <var>W</var> values about its own mean is</p>
+      <div class="eq">E[s²_W] = 1 − (1/W)·[ 1 +
+          2 Σ_{k=1}^{W−1} (1 − k/W) ρ^k ]</div>
+      <p>This is 1 − Var(window mean), and Var(mean) grows with ρ. At <var>W</var> = 24: ρ = +0.9 gives 0.496 and ρ = −0.9 gives 0.997. Both processes have the same innovation variance, 1 − ρ² = 0.19, so dividing by the window variance predicts that the persistent source scores about 0.997 / 0.496 = 2.0 times worse.</p>
+      <p class="ev">Measured: window-standardised 0.734 vs 0.382 (ratio 1.92). Fixed scale: 0.236 vs 0.221 (ratio 1.07).</p>
+    </div>
+    <figure>
+      <div class="sv"><svg viewBox="0 0 420 260" role="img" aria-label="Expected window variance against rho">
+<line class="grid" x1="52.0" x2="52.0" y1="16" y2="216"/>
+<text class="tick" x="52.0" y="232" text-anchor="middle">-1.0</text>
+<line class="grid" x1="140.0" x2="140.0" y1="16" y2="216"/>
+<text class="tick" x="140.0" y="232" text-anchor="middle">-0.5</text>
+<line class="grid" x1="228.0" x2="228.0" y1="16" y2="216"/>
+<text class="tick" x="228.0" y="232" text-anchor="middle">+0.0</text>
+<line class="grid" x1="316.0" x2="316.0" y1="16" y2="216"/>
+<text class="tick" x="316.0" y="232" text-anchor="middle">+0.5</text>
+<line class="grid" x1="404.0" x2="404.0" y1="16" y2="216"/>
+<text class="tick" x="404.0" y="232" text-anchor="middle">+1.0</text>
+<line class="grid" x1="52" x2="404" y1="216.0" y2="216.0"/>
+<text class="tick" x="44" y="220.0" text-anchor="end">0.00</text>
+<line class="grid" x1="52" x2="404" y1="166.0" y2="166.0"/>
+<text class="tick" x="44" y="170.0" text-anchor="end">0.25</text>
+<line class="grid" x1="52" x2="404" y1="116.0" y2="116.0"/>
+<text class="tick" x="44" y="120.0" text-anchor="end">0.50</text>
+<line class="grid" x1="52" x2="404" y1="66.0" y2="66.0"/>
+<text class="tick" x="44" y="70.0" text-anchor="end">0.75</text>
+<line class="grid" x1="52" x2="404" y1="16.0" y2="16.0"/>
+<text class="tick" x="44" y="20.0" text-anchor="end">1.00</text>
+<path class="curve" d="M60.8,16.3 L62.6,16.4 L64.3,16.4 L66.1,16.5 L67.8,16.5 L69.6,16.6 L71.4,16.6 L73.1,16.7 L74.9,16.7 L76.6,16.8 L78.4,16.8 L80.2,16.9 L81.9,16.9 L83.7,17.0 L85.4,17.0 L87.2,17.1 L89.0,17.1 L90.7,17.2 L92.5,17.3 L94.2,17.3 L96.0,17.4 L97.8,17.4 L99.5,17.5 L101.3,17.5 L103.0,17.6 L104.8,17.6 L106.6,17.7 L108.3,17.8 L110.1,17.8 L111.8,17.9 L113.6,17.9 L115.4,18.0 L117.1,18.1 L118.9,18.1 L120.6,18.2 L122.4,18.2 L124.2,18.3 L125.9,18.4 L127.7,18.4 L129.4,18.5 L131.2,18.6 L133.0,18.6 L134.7,18.7 L136.5,18.8 L138.2,18.9 L140.0,18.9 L141.8,19.0 L143.5,19.1 L145.3,19.2 L147.0,19.2 L148.8,19.3 L150.6,19.4 L152.3,19.5 L154.1,19.5 L155.8,19.6 L157.6,19.7 L159.4,19.8 L161.1,19.9 L162.9,20.0 L164.6,20.1 L166.4,20.1 L168.2,20.2 L169.9,20.3 L171.7,20.4 L173.4,20.5 L175.2,20.6 L177.0,20.7 L178.7,20.8 L180.5,20.9 L182.2,21.0 L184.0,21.1 L185.8,21.2 L187.5,21.3 L189.3,21.4 L191.0,21.5 L192.8,21.7 L194.6,21.8 L196.3,21.9 L198.1,22.0 L199.8,22.1 L201.6,22.2 L203.4,22.4 L205.1,22.5 L206.9,22.6 L208.6,22.7 L210.4,22.9 L212.2,23.0 L213.9,23.1 L215.7,23.3 L217.4,23.4 L219.2,23.6 L221.0,23.7 L222.7,23.9 L224.5,24.0 L226.2,24.2 L228.0,24.3 L229.8,24.5 L231.5,24.7 L233.3,24.8 L235.0,25.0 L236.8,25.2 L238.6,25.4 L240.3,25.5 L242.1,25.7 L243.8,25.9 L245.6,26.1 L247.4,26.3 L249.1,26.5 L250.9,26.7 L252.6,26.9 L254.4,27.1 L256.2,27.4 L257.9,27.6 L259.7,27.8 L261.4,28.0 L263.2,28.3 L265.0,28.5 L266.7,28.8 L268.5,29.0 L270.2,29.3 L272.0,29.6 L273.8,29.9 L275.5,30.1 L277.3,30.4 L279.0,30.7 L280.8,31.1 L282.6,31.4 L284.3,31.7 L286.1,32.0 L287.8,32.4 L289.6,32.7 L291.4,33.1 L293.1,33.5 L294.9,33.9 L296.6,34.3 L298.4,34.7 L300.2,35.1 L301.9,35.5 L303.7,36.0 L305.4,36.5 L307.2,36.9 L309.0,37.4 L310.7,38.0 L312.5,38.5 L314.2,39.0 L316.0,39.6 L317.8,40.2 L319.5,40.8 L321.3,41.5 L323.0,42.1 L324.8,42.8 L326.6,43.5 L328.3,44.3 L330.1,45.1 L331.8,45.9 L333.6,46.7 L335.4,47.6 L337.1,48.5 L338.9,49.5 L340.6,50.5 L342.4,51.6 L344.2,52.7 L345.9,53.9 L347.7,55.1 L349.4,56.4 L351.2,57.8 L353.0,59.3 L354.7,60.8 L356.5,62.4 L358.2,64.2 L360.0,66.0 L361.8,68.0 L363.5,70.0 L365.3,72.3 L367.0,74.6 L368.8,77.2 L370.6,79.9 L372.3,82.8 L374.1,86.0 L375.8,89.4 L377.6,93.1 L379.4,97.1 L381.1,101.4 L382.9,106.1 L384.6,111.2 L386.4,116.8 L388.2,122.9 L389.9,129.7 L391.7,137.1 L393.4,145.2 L395.2,154.2"/>
+<circle class="pt mark" cx="386.4" cy="116.8" r="5"/>
+<text class="val" x="376.4" y="106.8" text-anchor="end">ρ=+0.9: 0.496</text>
+<circle class="pt mark" cx="69.6" cy="16.6" r="5"/>
+<text class="val" x="79.6" y="6.6" text-anchor="start">ρ=-0.9: 0.997</text>
+<text class="axis" x="228.0" y="252" text-anchor="middle">lag-1 correlation ρ</text>
+<text class="axis" transform="translate(14 116.0) rotate(-90)" text-anchor="middle">E[window variance], W = 24</text>
+</svg></div>
+      <figcaption>Expected window variance against ρ at <var>W</var> = 24. Scale-by-window divides by this curve, so persistent sources (right) are inflated. v9.7 and v9.8 score by a fixed reference variance instead.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">§6</span>The v9.8 correction: predict the stream from itself</h2>
+  <div class="thm"><b class="k">Proposition 5</b>
+    <p>The sources advance on their own random number generator, so <var>z</var> is independent of (<var>x</var>, <var>s</var>) and the population coefficients of <var>z</var> on <var>x</var> and <var>s</var> are zero. Adding regressors with zero true coefficient can only raise expected out-of-sample error. For OLS with <var>p</var> Gaussian random regressors and <var>n</var> samples, the risk is σ²·(1 + <var>p</var>/(<var>n</var> − <var>p</var> − 1)), which increases in <var>p</var>.</p>
+  </div>
+  <div class="proof"><p>The v9.7 limitation said the model overfits: 23 inputs on 24 transitions. The degrees of freedom do not support that. They are measured as df(λ) = tr[<var>A</var>(<var>A</var>ᵀ<var>A</var> + Λ)⁻¹<var>A</var>ᵀ] and average <b>4.1</b> (range 2.0–5.4). The ridge is scaled by the trace, which shrinks the near-constant <var>x</var> directions to nothing. The excess error comes from misspecification: the slowly trending <var>s</var> channels fit spuriously.</p>
+  <div class="tw"><table>
+    <tr><th>Inputs for z (same y stream, fixed attention, 12 source–seed pairs)</th><th>Mean fixed-scale z error</th></tr>
+    <tr><td>z only (v9.8)</td><td class="num">0.817</td></tr>
+    <tr><td>x + z</td><td class="num">0.816</td></tr>
+    <tr><td>s + z</td><td class="num">1.012</td></tr>
+    <tr><td>x + s + z (v9.7)</td><td class="num">1.199</td></tr>
+  </table></div>
+  <p class="ev">Errors above 1 mean worse than predicting the mean. The own-lag block removes that failure without touching the rank rule, the efference copy or the policy. <code>monitor_z='joint'</code> reproduces v9.7 step for step.</p></div>
+</section>
+
+<section>
+  <h2><span class="n">§7</span>Estimator, and every test of record</h2>
+  <p>A shuffled or random control can collapse a different number of times from the closed loop, and collapse count alone changes the error. For each seed, take <var>d</var><sub>i</sub> = metric difference and Δ<var>c</var><sub>i</sub> = collapse difference, fit <var>d</var><sub>i</sub> = α + β·Δ<var>c</var><sub>i</sub> by OLS, and report α, the effect at equal collapses. The interval comes from 4,000 resamples of seeds. The kernel's switch schedules are identical by construction, so Δ<var>c</var> = 0 and α is the paired mean.</p>
+  <figure>
+    <div class="sv"><svg viewBox="0 0 680 320" role="img" aria-label="Effect sizes with 95% confidence intervals">
+<line class="grid" x1="278.6" x2="278.6" y1="26" y2="280"/>
+<text class="tick" x="278.6" y="296" text-anchor="middle">-0.5</text>
+<line class="grid" x1="335.7" x2="335.7" y1="26" y2="280"/>
+<text class="tick" x="335.7" y="296" text-anchor="middle">-0.4</text>
+<line class="grid" x1="392.9" x2="392.9" y1="26" y2="280"/>
+<text class="tick" x="392.9" y="296" text-anchor="middle">-0.3</text>
+<line class="grid" x1="450.0" x2="450.0" y1="26" y2="280"/>
+<text class="tick" x="450.0" y="296" text-anchor="middle">-0.2</text>
+<line class="grid" x1="507.1" x2="507.1" y1="26" y2="280"/>
+<text class="tick" x="507.1" y="296" text-anchor="middle">-0.1</text>
+<line class="grid" x1="564.3" x2="564.3" y1="26" y2="280"/>
+<text class="tick" x="564.3" y="296" text-anchor="middle">-0.0</text>
+<line class="grid" x1="621.4" x2="621.4" y1="26" y2="280"/>
+<text class="tick" x="621.4" y="296" text-anchor="middle">+0.1</text>
+<line class="zero" x1="564.3" x2="564.3" y1="22" y2="280"/>
+<text class="axis" x="421.4" y="314" text-anchor="middle">effect (design − control, or closed − shuffled); pass = interval entirely left of 0</text>
+<text class="hdr" x="238" y="18" text-anchor="end">test</text>
+<text class="lab" x="238" y="53.0" text-anchor="end">Timing, synthetic (v9.6)</text>
+<line class="ci fail" x1="472.3" x2="624.3" y1="49.0" y2="49.0"/>
+<circle class="pt fail" cx="552.9" cy="49.0" r="5"/>
+<text class="val" x="634.3" y="53.0">-0.020</text>
+<text class="lab" x="238" y="83.0" text-anchor="end">Timing, weather (v9.6)</text>
+<line class="ci fail" x1="539.7" x2="607.1" y1="79.0" y2="79.0"/>
+<circle class="pt fail" cx="571.7" cy="79.0" r="5"/>
+<text class="val" x="617.1" y="83.0">+0.013</text>
+<text class="lab" x="238" y="113.0" text-anchor="end">Design, mixed bank</text>
+<line class="ci pass" x1="321.4" x2="468.9" y1="109.0" y2="109.0"/>
+<circle class="pt pass" cx="398.0" cy="109.0" r="5"/>
+<text class="val" x="478.9" y="113.0">-0.291</text>
+<text class="lab" x="238" y="143.0" text-anchor="end">Design, near-identical sources</text>
+<line class="ci fail" x1="482.6" x2="579.7" y1="139.0" y2="139.0"/>
+<circle class="pt fail" cx="530.6" cy="139.0" r="5"/>
+<text class="val" x="589.7" y="143.0">-0.059</text>
+<text class="lab" x="238" y="173.0" text-anchor="end">Design, graded, v9.7</text>
+<line class="ci pass" x1="282.0" x2="409.4" y1="169.0" y2="169.0"/>
+<circle class="pt pass" cx="344.9" cy="169.0" r="5"/>
+<text class="val" x="419.4" y="173.0">-0.384</text>
+<text class="lab" x="238" y="203.0" text-anchor="end">Design, graded, v9.7 ridge 1.0</text>
+<line class="ci pass" x1="402.0" x2="480.3" y1="199.0" y2="199.0"/>
+<circle class="pt pass" cx="442.6" cy="199.0" r="5"/>
+<text class="val" x="490.3" y="203.0">-0.213</text>
+<text class="lab" x="238" y="233.0" text-anchor="end">Kernel, graded</text>
+<line class="ci pass" x1="362.6" x2="422.0" y1="229.0" y2="229.0"/>
+<circle class="pt pass" cx="392.9" cy="229.0" r="5"/>
+<text class="val" x="432.0" y="233.0">-0.300</text>
+<text class="lab" x="238" y="263.0" text-anchor="end">Design, graded, v9.8 (4 seeds)</text>
+<line class="ci pass" x1="367.7" x2="546.6" y1="259.0" y2="259.0"/>
+<circle class="pt pass" cx="471.7" cy="259.0" r="5"/>
+<text class="val" x="556.6" y="263.0">-0.162</text>
+</svg></div>
+    <figcaption>Green: interval below zero (pass). Orange: interval includes zero (fail). The timing rows use the window-standardised median error, so compare their sign and interval rather than their size with the design rows. The v9.8 row is the short run: 4 seeds only, so its interval is wide. Its absolute errors (design 0.499, random 0.751) are about half of v9.7 on the same seeds.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2><span class="n">§8</span>Where it adapts</h2>
+  <div class="tw"><table>
+    <tr><th>Level</th><th>What changes</th><th>Timescale</th><th>Evidence it helps</th></tr>
+    <tr><td>Forward model</td><td>B, b refit on the last 24 transitions</td><td>every step</td><td>the only learning; error near oracle in the kernel</td></tr>
+    <tr><td>Internal state</td><td>six EMAs of u, progress, error</td><td>tens of steps</td><td>bounded and stable; no outcome gain measured</td></tr>
+    <tr><td>Attention (run time)</td><td>collapse rate, landing target</td><td>~50–150 steps</td><td>none: timing never beat the shuffled control</td></tr>
+    <tr><td>Design (fit time)</td><td>which 4 sources are allowed</td><td>once</td><td>yes: kernel −0.300, engine −0.384, 24 of 24 seeds</td></tr>
+  </table></div>
+</section>
+
+<section class="foot">
+  <p>Not claimed: nothing here is evidence about consciousness, objective reduction or field physics. The module names inherited from v9.1 label small numerical operators, and the kernel shows that none is needed for the design result. RGT's curvature floor |<var>K</var>|<var>r</var>²/6 corrects residuals measured on a curved manifold; the engine's errors are Euclidean one-step residuals, so the floor would be zero here and is not used. Sources: <code>novelty_engine_v98.py</code>, <code>kernel.py</code>, results JSON in the v9.8 package.</p>
+</section>
+</main>
+
+</body></html>
