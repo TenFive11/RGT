@@ -2,8 +2,6 @@
 
 **Author:** Joshua Endsley Klein (ORCID 0009-0005-3361-6930)
 
-Private working copy. Not released.
-
 ## What it is
 
 RGT (the "Derived Geometry on Chip" suite) is a Python library for exact
@@ -41,11 +39,21 @@ python3 -c "import importlib.util as u; s=u.spec_from_file_location('lmrs','LMRS
 
 The loader expects the suite at `vendor/rgt_v3.7/flat/`, one folder above `lmrs/`.
 
-## License
+## License & Commercial Pricing (Flagship Tier)
 
-See `LICENSE.md` (Master IP & Unified License Policy, v2) and `COMMERCIAL-LICENSE.md`.
+- **Non-Commercial Research & Personal Use:** Free ($0) with attribution under `PolyForm-Noncommercial-1.0.0` (code) and `CC-BY-NC-SA-4.0` (text/media). See `LICENSE.md`.
+- **Commercial License (Flagship Tier):**
+  - **Commercial:** $45,000 USD
+  - **Enterprise:** $135,000 USD
+  - **OEM Floor:** $200,000 USD
+  - **Flat Annual Maintenance:** $8,000 USD / year (Commercial) / $20,000 USD / year (Enterprise)
+  - **Gross-% Royalties:** None (0%)
+  - **Discounting:** None — **Hard No-Discounting Clause** applies.
 
-Free for research and non-commercial use. Commercial use requires a paid license; see COMMERCIAL-LICENSE.md. Inquiries: my.name.is.tru3@gmail.com
+All commercial licenses are payable to **Triple Dog Dare LLC (EIN 41-4980815) DBA Thunk** via PayPal (`thunk23@gmail.com`) or commercial invoice. See `COMMERCIAL-LICENSE.md` for full terms.
+
+- **Licensing Inquiries:** `joshua.endsley.klein@gmail.com`
+- **Author & Publications:** Joshua Endsley Klein — [joshuaendsleyklein.substack.com](https://joshuaendsleyklein.substack.com) | ORCID [0009-0005-3361-6930](https://orcid.org/0009-0005-3361-6930)
 
 ## Proof
 
