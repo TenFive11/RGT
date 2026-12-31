@@ -56,6 +56,8 @@ The PayPal pay link above is the way to buy. Buyers must enter their legal compa
 
 For RGT Enterprise ($135,000 USD), RGT OEM ($200,000 USD), yearly maintenance fees and yearly revenue royalties, a PayPal invoice is issued automatically by **Triple Dog Dare LLC DBA thunk inc.** Licensing and payment are fully automated, with no negotiation and no calls.
 
+Questions: joshua.endsley.klein@gmail.com (replies not guaranteed)
+
 All commercial license fees, maintenance payments, and revenue royalties are payable to **Triple Dog Dare LLC (EIN 41-4980815) DBA Thunk**. See `COMMERCIAL-LICENSE.md` for full terms.
 
 - **Author & Publications:** Joshua Endsley Klein — [joshuaendsleyklein.substack.com](https://joshuaendsleyklein.substack.com) | ORCID [0009-0005-3361-6930](https://orcid.org/0009-0005-3361-6930)
