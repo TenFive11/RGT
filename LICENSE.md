@@ -14,11 +14,13 @@
 
 ## Commercial Purchase & Canonical Links
 
-**[Buy a license](https://www.paypal.com/ncp/payment/PLB-ZQS68LXZVUTQ)** — **RGT Commercial: $45,000 USD** only.
+**[Buy a license](https://www.paypal.com/ncp/payment/PLB-HFCACEXLT3R6)** — **RGT Commercial: $45,000 USD** only.
 
 The PayPal pay link above is the way to buy. Buyers must enter their legal company name at checkout. Checkout accepts PayPal, Venmo, Apple Pay, and debit or credit cards. Prices may rise with demand; the price at checkout applies.
 
-For RGT Enterprise ($135,000 USD), RGT OEM ($200,000 USD), yearly maintenance fees and yearly revenue royalties, a PayPal invoice is issued automatically by **Triple Dog Dare LLC DBA thunk inc.** Licensing and payment are fully automated, with no negotiation and no calls.
+For RGT Enterprise ($135,000 USD), RGT OEM ($200,000 USD), yearly maintenance fees and yearly revenue royalties, a PayPal invoice is issued automatically by **Triple Dog Dare LLC DBA Thunk.** Licensing and payment are fully automated, with no negotiation and no calls.
+
+**Enterprise Annual Maintenance ($20,000 USD / year):** [Pay Enterprise maintenance](https://www.paypal.com/ncp/payment/PLB-2V3ZFP88897E). **Commercial Annual Maintenance ($8,000 USD / year):** contact [joshua.endsley.klein@gmail.com](mailto:joshua.endsley.klein@gmail.com). Yearly revenue royalties are invoiced by PayPal.
 
 Questions: joshua.endsley.klein@gmail.com (replies not guaranteed)
 
